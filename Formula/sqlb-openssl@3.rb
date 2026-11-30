@@ -13,10 +13,9 @@ class SqlbOpensslAT3 < Formula
   end
 
   bottle do
-    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-openssl@3-3.6.5"
-    sha256 arm64_golden_gate: "edf0ac87b3597bdce349b0dbc487b24f9c8eff1b7004d1bbb14eba5cc1109aa1"
-    sha256 arm64_sequoia:     "5c5ba83048b48bbbac35dd71dd6761f7921a613aca51c8a0b4a085eb756c7054"
-    sha256 arm64_sonoma:      "021e9de87504607704a7fd943a52aa4d8e9161556a2eb22ba068b66e74fcd7ec"
+    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-openssl@3-3.5.9"
+    sha256 arm64_golden_gate: "d982e2872191b21e2509de31c1d70f8f6b0abc75031ce4218afed0ebbdc68b83"
+    sha256 arm64_sequoia:     "ece2cbc3d2e18daf3a60a13c2ae5d6bb2f2a95286d9b1151ff7992a1d059d5db"
   end
 
   keg_only :shadowed_by_macos, "macOS provides LibreSSL"
