@@ -1,14 +1,15 @@
 class SqlbOpensslAT3 < Formula
   desc "Cryptography and SSL/TLS Toolkit"
   homepage "https://openssl-library.org"
-  url "https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz"
-  # version "3.6.5"
-  sha256 "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98"
+  url "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz"
+  # version "3.5.9"
+  sha256 "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
   license "Apache-2.0"
+  version_scheme 1
 
   livecheck do
     url "https://openssl-library.org/source/"
-    regex(/href=.*?openssl[._-]v?(3(?:\.\d+)+)\.t/i)
+    regex(/href=.*?openssl[._-]v?(3\.5(?:\.\d+)+)\.t/i)
   end
 
   bottle do
@@ -19,6 +20,11 @@ class SqlbOpensslAT3 < Formula
   end
 
   keg_only :shadowed_by_macos, "macOS provides LibreSSL"
+
+  # https://openssl-library.org/post/2026-09-16-eol30/
+  # OpenSSL 3.5 is a LTS version
+  deprecate! date: "2030-04-08", because: :unmaintained
+  disable! date: "2031-04-08", because: :unmaintained
 
   depends_on arch: :arm64
   depends_on "ca-certificates"
@@ -98,12 +104,9 @@ class SqlbOpensslAT3 < Formula
 
   def caveats
     <<~EOS
-      A CA file has been bootstrapped using certificates from the system
-      keychain. To add additional certificates, place .pem files in
-        #{openssldir}/certs
-
-      and run
-        #{opt_bin}/c_rehash
+      This OpenSSL is built for DB Browser for SQLite and is only used as
+      the crypto library for SQLCipher. No CA bundle is installed, so it is
+      not intended for TLS connections.
     EOS
   end
 
