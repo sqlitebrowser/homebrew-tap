@@ -5,6 +5,7 @@ class SqlbSqlcipher < Formula
   # version "4.20.0"
   sha256 "38705f51b61ac0636a5fd064f9a77fafabc7227b2aa2513f1b14c8bb1102affc"
   license "BSD-3-Clause"
+  revision 1
   head "https://github.com/sqlcipher/sqlcipher.git", branch: "master"
 
   livecheck do
@@ -34,7 +35,9 @@ class SqlbSqlcipher < Formula
     ENV.append "CPPFLAGS", "-mmacosx-version-min=10.13"
     ENV.append "LDFLAGS", "-mmacosx-version-min=10.13"
 
-    ENV.append "CFLAGS", "-arch x86_64"
+    # Under `make`, Homebrew's compiler shim drops `-arch` flags unless they
+    # are explicitly permitted, which turns the x86_64 build into arm64.
+    ENV.permit_arch_flags
 
     icu4c = Formula["sqlitebrowser/tap/sqlb-icu4c"]
     icu_args = %W[
@@ -42,6 +45,37 @@ class SqlbSqlcipher < Formula
       --with-icu-ldflags=-L#{icu4c.opt_lib}\ -licui18n\ -licuuc\ -licudata\ -lc++
     ]
 
+    # Keep these flags in sync with the ones in sqlb-sqlite.rb so that the
+    # SQLite and SQLCipher builds of DB Browser for SQLite behave the same.
+    # Intentional differences, required by SQLCipher itself: SQLITE_HAS_CODEC,
+    # SQLITE_EXTRA_* and SQLITE_TEMP_STORE=2 (set by `--with-tempstore=yes`).
+    # Used for both the x86_64 and the arm64 builds below.
+    cflags = %w[
+      -DSQLITE_ENABLE_API_ARMOR=1
+      -DSQLITE_ENABLE_COLUMN_METADATA=1
+      -DSQLITE_ENABLE_DBSTAT_VTAB=1
+      -DSQLITE_ENABLE_FTS3=1
+      -DSQLITE_ENABLE_FTS3_PARENTHESIS=1
+      -DSQLITE_ENABLE_FTS5=1
+      -DSQLITE_ENABLE_GEOPOLY=1
+      -DSQLITE_ENABLE_MATH_FUNCTIONS=1
+      -DSQLITE_ENABLE_MEMORY_MANAGEMENT=1
+      -DSQLITE_ENABLE_RTREE=1
+      -DSQLITE_ENABLE_SNAPSHOT=1
+      -DSQLITE_ENABLE_STAT4=1
+      -DSQLITE_ENABLE_UNLOCK_NOTIFY=1
+      -DSQLITE_HAS_CODEC
+      -DSQLITE_MAX_ATTACHED=125
+      -DSQLITE_MAX_VARIABLE_NUMBER=250000
+      -DSQLITE_SOUNDEX=1
+      -DSQLITE_USE_URI=1
+      -DSQLITE_EXTRA_INIT=sqlcipher_extra_init
+      -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown
+    ].join(" ")
+
+    # CFLAGS and LDFLAGS given to configure override the environment ones, so
+    # `-arch x86_64` has to be passed here explicitly. With it, no Rosetta 2
+    # (`arch -x86_64`) is needed to build the x86_64 slice.
     args = %W[
       --prefix=#{prefix}/darwin64-x86_64-cc
       --disable-tcl
@@ -49,34 +83,13 @@ class SqlbSqlcipher < Formula
       --enable-load-extension
       --includedir=#{include}/sqlcipher
       --with-tempstore=yes
-      LDFLAGS=-lcrypto
     ] + icu_args
-
-    # Build with full-text search enabled
-    cflags = %w[
-      -DSQLITE_ENABLE_COLUMN_METADATA
-      -DSQLITE_ENABLE_DBSTAT_VTAB
-      -DSQLITE_ENABLE_FTS3
-      -DSQLITE_ENABLE_FTS3_PARENTHESIS
-      -DSQLITE_ENABLE_FTS5
-      -DSQLITE_ENABLE_GEOPOLY
-      -DSQLITE_ENABLE_JSON1
-      -DSQLITE_ENABLE_MEMORY_MANAGEMENT=1
-      -DSQLITE_ENABLE_RTREE
-      -DSQLITE_ENABLE_SNAPSHOT=1
-      -DSQLITE_ENABLE_STAT4
-      -DSQLITE_HAS_CODEC
-      -DSQLITE_SOUNDEX
-      -DSQLITE_EXTRA_INIT=sqlcipher_extra_init
-      -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown
-    ].join(" ")
-    args << "CFLAGS=#{cflags}"
+    args << "LDFLAGS=-arch x86_64 -lcrypto"
+    args << "CFLAGS=-arch x86_64 #{cflags}"
 
     system "./configure", *args
-    system "arch", "-x86_64", "make"
+    system "make"
     system "make", "install"
-
-    ENV.delete("CFLAGS")
 
     args = %W[
       --prefix=#{prefix}
@@ -87,25 +100,6 @@ class SqlbSqlcipher < Formula
       --with-tempstore=yes
       LDFLAGS=-lcrypto
     ] + icu_args
-
-    # Build with full-text search enabled
-    cflags = %w[
-      -DSQLITE_ENABLE_COLUMN_METADATA
-      -DSQLITE_ENABLE_DBSTAT_VTAB
-      -DSQLITE_ENABLE_FTS3
-      -DSQLITE_ENABLE_FTS3_PARENTHESIS
-      -DSQLITE_ENABLE_FTS5
-      -DSQLITE_ENABLE_GEOPOLY
-      -DSQLITE_ENABLE_JSON1
-      -DSQLITE_ENABLE_MEMORY_MANAGEMENT=1
-      -DSQLITE_ENABLE_RTREE
-      -DSQLITE_ENABLE_SNAPSHOT=1
-      -DSQLITE_ENABLE_STAT4
-      -DSQLITE_HAS_CODEC
-      -DSQLITE_SOUNDEX
-      -DSQLITE_EXTRA_INIT=sqlcipher_extra_init
-      -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown
-    ].join(" ")
     args << "CFLAGS=#{cflags}"
 
     system "make", "clean"
@@ -113,11 +107,18 @@ class SqlbSqlcipher < Formula
     system "make"
     system "make", "install"
 
-    mv "#{lib}/libsqlite3.0.dylib", "#{lib}/libsqlite3.0-arm64.dylib"
-    dylib_arm64 = MachO::MachOFile.new("#{lib}/libsqlite3.0-arm64.dylib")
-    dylib_x86_64 = MachO::MachOFile.new("#{prefix}/darwin64-x86_64-cc/lib/libsqlite3.0.dylib")
-    fat = MachO::FatFile.new_from_machos(dylib_arm64, dylib_x86_64)
-    fat.write("#{lib}/libsqlite3.0.dylib")
+    # Merge the x86_64 build into the arm64 one so that the shared library, the
+    # static library and the shell are all universal. The merged file replaces
+    # the real file, so the symlinks pointing to it stay valid.
+    # ruby-macho cannot be used here because it does not handle `ar` archives.
+    x86_64_prefix = prefix/"darwin64-x86_64-cc"
+    [lib/"libsqlite3.0.dylib", lib/"libsqlite3.a", bin/"sqlite3"].each do |path|
+      universal = buildpath/"universal-#{path.basename}"
+      system "/usr/bin/lipo", "-create", path, x86_64_prefix/path.relative_path_from(prefix),
+             "-output", universal
+      mv universal, path.realpath
+    end
+    rm_r x86_64_prefix
 
     # Modify file names to avoid conflicting with sqlite. Similar to
     # * Debian  - https://salsa.debian.org/debian/sqlcipher/-/blob/master/debian/rules
@@ -142,10 +143,6 @@ class SqlbSqlcipher < Formula
     end
     inreplace lib/"pkgconfig/sqlcipher.pc", "-lsqlite3", "-lsqlcipher"
 
-    rm "#{lib}/libsqlcipher.dylib"
-    rm_r "#{prefix}/darwin64-x86_64-cc"
-    ln_s "#{lib}/libsqlcipher.0.dylib", "#{lib}/libsqlcipher.dylib"
-
     pkgshare.mkpath
     cp icu4c.opt_prefix/"LICENSE", pkgshare/"LICENSE-ICU"
   end
@@ -165,5 +162,43 @@ class SqlbSqlcipher < Formula
 
     # Check that the ICU extension is enabled.
     assert_equal "ДВА", shell_output("#{bin}/sqlcipher :memory: \"select upper('два');\"").strip
+
+    # Check that the soundex() function is enabled.
+    assert_equal "R163", shell_output("#{bin}/sqlcipher :memory: \"select soundex('Robert');\"").strip
+
+    # Check all the compile options that are kept in sync with sqlb-sqlite.
+    options = shell_output("#{bin}/sqlcipher :memory: \"pragma compile_options;\"").split("\n")
+    %w[
+      ENABLE_API_ARMOR
+      ENABLE_COLUMN_METADATA
+      ENABLE_DBSTAT_VTAB
+      ENABLE_FTS3
+      ENABLE_FTS3_PARENTHESIS
+      ENABLE_FTS5
+      ENABLE_GEOPOLY
+      ENABLE_MATH_FUNCTIONS
+      ENABLE_MEMORY_MANAGEMENT
+      ENABLE_RTREE
+      ENABLE_SNAPSHOT
+      ENABLE_STAT4
+      ENABLE_UNLOCK_NOTIFY
+      MAX_ATTACHED=125
+      MAX_VARIABLE_NUMBER=250000
+      SOUNDEX
+      USE_URI
+    ].each { |option| assert_includes options, option }
+
+    # Check that the x86_64 slice of the shell runs (under Rosetta 2) and is built
+    # with the same compile options as the arm64 one.
+    x86_64_options = shell_output("arch -x86_64 #{bin}/sqlcipher :memory: \"pragma compile_options;\"").split("\n")
+    assert_equal options, x86_64_options
+
+    # Check that every installed library and the shell contain both x86_64 and
+    # arm64 slices, so that no single-architecture leftovers are installed.
+    files = [lib/"libsqlcipher.0.dylib", lib/"libsqlcipher.a", bin/"sqlcipher"] | lib.glob("*.{a,dylib}")
+    files.each do |file|
+      archs = shell_output("lipo -archs #{file}").split
+      assert_equal %w[arm64 x86_64], archs.sort, "#{file} is not universal"
+    end
   end
 end
