@@ -5,7 +5,7 @@ class SqlbSqlite < Formula
   version "3.54.1"
   sha256 "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
   license "blessing"
-  revision 1
+  revision 2
 
   livecheck do
     url :homepage
@@ -38,8 +38,11 @@ class SqlbSqlite < Formula
 
     ENV.append "CFLAGS", "-arch x86_64 -arch arm64"
 
-    # Default value of MAX_VARIABLE_NUMBER is 999 which is too low for many
-    # applications. Set to 250000 (Same value used in Debian and Ubuntu).
+    # Keep these flags in sync with the ones in sqlb-sqlcipher.rb so that the
+    # SQLite and SQLCipher builds of DB Browser for SQLite behave the same.
+    #
+    # Default value of MAX_VARIABLE_NUMBER is 32766 (999 before SQLite 3.32.0).
+    # Set to 250000 (Same value used in Debian and Ubuntu).
     ENV.append "CPPFLAGS", %w[
       -DSQLITE_ENABLE_API_ARMOR=1
       -DSQLITE_ENABLE_COLUMN_METADATA=1
@@ -48,16 +51,15 @@ class SqlbSqlite < Formula
       -DSQLITE_ENABLE_FTS3_PARENTHESIS=1
       -DSQLITE_ENABLE_FTS5=1
       -DSQLITE_ENABLE_GEOPOLY=1
-      -DSQLITE_ENABLE_JSON1=1
       -DSQLITE_ENABLE_MATH_FUNCTIONS=1
       -DSQLITE_ENABLE_MEMORY_MANAGEMENT=1
       -DSQLITE_ENABLE_RTREE=1
       -DSQLITE_ENABLE_SNAPSHOT=1
-      -DSQLITE_ENABLE_SOUNDEX=1
       -DSQLITE_ENABLE_STAT4=1
       -DSQLITE_ENABLE_UNLOCK_NOTIFY=1
       -DSQLITE_MAX_ATTACHED=125
       -DSQLITE_MAX_VARIABLE_NUMBER=250000
+      -DSQLITE_SOUNDEX=1
       -DSQLITE_USE_URI=1
     ].join(" ")
 
@@ -97,5 +99,30 @@ class SqlbSqlite < Formula
 
     # Check that the ICU extension is enabled.
     assert_equal "ДВА", shell_output("#{bin}/sqlite3 :memory: \"select upper('два');\"").strip
+
+    # Check that the soundex() function is enabled.
+    assert_equal "R163", shell_output("#{bin}/sqlite3 :memory: \"select soundex('Robert');\"").strip
+
+    # Check all the compile options that are kept in sync with sqlb-sqlcipher.
+    options = shell_output("#{bin}/sqlite3 :memory: \"pragma compile_options;\"").split("\n")
+    %w[
+      ENABLE_API_ARMOR
+      ENABLE_COLUMN_METADATA
+      ENABLE_DBSTAT_VTAB
+      ENABLE_FTS3
+      ENABLE_FTS3_PARENTHESIS
+      ENABLE_FTS5
+      ENABLE_GEOPOLY
+      ENABLE_MATH_FUNCTIONS
+      ENABLE_MEMORY_MANAGEMENT
+      ENABLE_RTREE
+      ENABLE_SNAPSHOT
+      ENABLE_STAT4
+      ENABLE_UNLOCK_NOTIFY
+      MAX_ATTACHED=125
+      MAX_VARIABLE_NUMBER=250000
+      SOUNDEX
+      USE_URI
+    ].each { |option| assert_includes options, option }
   end
 end
