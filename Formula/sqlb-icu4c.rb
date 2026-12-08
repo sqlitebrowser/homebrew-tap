@@ -5,6 +5,7 @@ class SqlbIcu4c < Formula
   # version "78.3"
   sha256 "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0"
   license "Unicode-3.0"
+  revision 1
 
   livecheck do
     url :stable
