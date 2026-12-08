@@ -13,9 +13,10 @@ class SqlbSqlcipher < Formula
   end
 
   bottle do
-    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-sqlcipher-4.20.0_1"
-    sha256 cellar: :any, arm64_golden_gate: "cfe42f26f4dd6fa2925ecc89d25fda8e3f858fb3bd58e1808c1360749051b74c"
-    sha256 cellar: :any, arm64_sequoia:     "56e77f365665ae94b404b63fcdb77f7c9cabf73ff6e23366e62ec2e859451193"
+    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-sqlcipher-4.21.0"
+    sha256 cellar: :any, arm64_golden_gate: "dcbeb4ebfda2a6f80ee51e46a81f5cb50036bf327f9b48251ffd21a13c226889"
+    sha256 cellar: :any, arm64_tahoe:       "96f23a7147f6232c53140172881510a837cb671cd06ca8558c3ed49407ebec47"
+    sha256 cellar: :any, arm64_sequoia:     "674e9ef138ad56d5223e212bb005d1a5a3c74e04e7a61872228ab8d3740ae835"
   end
 
   depends_on "sqlitebrowser/tap/sqlb-icu4c" => :build
