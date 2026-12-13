@@ -1,11 +1,10 @@
 class SqlbSqlite < Formula
   desc "Command-line interface for SQLite"
   homepage "https://sqlite.org/index.html"
-  url "https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz"
-  version "3.54.1"
-  sha256 "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+  url "https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz"
+  version "3.55.0"
+  sha256 "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"
   license "blessing"
-  revision 2
 
   livecheck do
     url :homepage
@@ -13,12 +12,6 @@ class SqlbSqlite < Formula
     strategy :page_match do |page, regex|
       page.scan(regex).map { |match| match&.first&.tr("_", ".") }
     end
-  end
-
-  bottle do
-    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-sqlite-3.54.1_2"
-    sha256 cellar: :any, arm64_golden_gate: "454bb1b6be56d58e93ba9ae0598cd094f1a93e2f79f45dc46c178a17290c69ea"
-    sha256 cellar: :any, arm64_sequoia:     "8df8abda3f0d69c195d1c25fd615870213c8e1a58a3534c504ca6f174a82af29"
   end
 
   env :std
