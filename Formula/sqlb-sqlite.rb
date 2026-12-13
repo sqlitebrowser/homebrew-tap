@@ -14,6 +14,13 @@ class SqlbSqlite < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/sqlitebrowser/homebrew-tap/releases/download/sqlb-sqlite-3.55.0"
+    sha256 cellar: :any, arm64_golden_gate: "08b9e478f071694a6192bd7c57fbd18c2734a2893d2dcb3067ef582c2338d062"
+    sha256 cellar: :any, arm64_tahoe:       "9a0f98a668dcc34df9714c6cbba4d206cfcf74318bf6e5ade70da290cc46717a"
+    sha256 cellar: :any, arm64_sequoia:     "d0743df9477232209d92f23fb4b7456f3ec9e4656769a01df7a894519b5cc549"
+  end
+
   env :std
 
   keg_only :shadowed_by_macos
