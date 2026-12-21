@@ -1,10 +1,10 @@
 class SqlbSqlcipher < Formula
   desc "SQLite extension providing 256-bit AES encryption"
   homepage "https://www.zetetic.net/sqlcipher/"
-  url "https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.21.0.tar.gz"
-  # version "4.21.0"
-  sha256 "d5dbdde14020dcfaf30467b76481d3ea69abfd587197ada3faa56da85749895e"
-  license "BSD-3-Clause"
+  url "https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.22.0.tar.gz"
+  # version "4.22.0"
+  sha256 "da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089"
+  license all_of: ["BSD-3-Clause", "blessing"]
   head "https://github.com/sqlcipher/sqlcipher.git", branch: "master"
 
   livecheck do
@@ -89,7 +89,7 @@ class SqlbSqlcipher < Formula
 
     system "./configure", *args
     system "make"
-    system "make", "install"
+    ENV.deparallelize { system "make", "install" }
 
     args = %W[
       --prefix=#{prefix}
@@ -105,7 +105,7 @@ class SqlbSqlcipher < Formula
     system "make", "clean"
     system "./configure", *args
     system "make"
-    system "make", "install"
+    ENV.deparallelize { system "make", "install" }
 
     # Merge the x86_64 build into the arm64 one so that the shared library, the
     # static library and the shell are all universal. The merged file replaces
